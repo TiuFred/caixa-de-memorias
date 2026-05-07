@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📦 Caixa de Memórias</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=IM+Fell+English:ital@0;1&family=Inter:wght@300;400;500;600&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --cream:  #fdf6ec; --paper: #fffdf7; --tan:    #e8d9c0;
+  --brown:  #8b6348; --dark:  #3d2b1f; --accent: #c0392b;
+  --green:  #27ae60; --blue:  #2980b9; --purple: #8e44ad;
+  --yellow: #f39c12; --sepia: #c9a96e; --shadow: rgba(61,43,31,.18);
+  --gold:   #d4a017; --silver:#9e9e9e; --bronze: #cd7f32;
+}
+
+body {
+  background-color: var(--cream);
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(139,99,72,.06) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(192,57,43,.05) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%238b6348' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  font-family: 'Inter', sans-serif; color: var(--dark); min-height: 100vh;
+}
+
+/* ══ HEADER ══ */
+header {
+  background: var(--paper); border-bottom: 3px solid var(--tan);
+  padding: 14px 40px; display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 2px 12px var(--shadow); position: sticky; top: 0; z-index: 300;
+}
+.header-title { display: flex; align-items: center; gap: 12px; }
+.header-title .icon-box {
+  width: 46px; height: 46px; background: var(--brown); border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; box-shadow: 3px 3px 0 var(--dark); transform: rotate(-3deg);
+}
+.header-title h1 { font-family: 'Caveat', cursive; font-size: 1.75rem; color: var(--dark); line-height: 1.1; }
+.header-title p  { font-size: .73rem; color: var(--brown); font-weight: 500; }
+.btn-add {
+  background: var(--accent); color: white; border: none; padding: 10px 20px;
+  border-radius: 10px; font-family: 'Caveat', cursive; font-size: 1.1rem; font-weight: 700;
+  cursor: pointer; box-shadow: 3px 3px 0 var(--dark); transition: all .15s;
+  display: flex; align-items: center; gap: 7px;
+}
+.btn-add:hover  { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--dark); }
+.btn-add:active { transform: translate(1px,1px);   box-shadow: 1px 1px 0 var(--dark); }
+
+/* ══ TABS ══ */
+.tabs-nav {
+  display: flex; overflow-x: auto; padding: 0 32px;
+  background: var(--paper); border-bottom: 2px solid var(--tan);
+  position: sticky; top: 78px; z-index: 290;
+  scrollbar-width: none;
+}
+.tabs-nav::-webkit-scrollbar { display: none; }
+.tab-btn {
+  padding: 11px 20px; border: none; background: none;
+  font-family: 'Caveat', cursive; font-size: 1rem; font-weight: 600;
+  color: var(--brown); cursor: pointer; white-space: nowrap;
+  border-bottom: 3px solid transparent; margin-bottom: -2px;
+  transition: all .15s; display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+}
+.tab-btn:hover { color: var(--dark); }
+.tab-btn.active { color: var(--dark); border-bottom-color: var(--accent); }
+
+/* ══ VIEWS ══ */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ══════════════════════════════════════
+   GALLERY
+══════════════════════════════════════ */
+.gallery-controls {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 40px; flex-wrap: wrap;
+}
+.filter-label { font-size: .78rem; font-weight: 600; color: var(--brown); text-transform: uppercase; letter-spacing: .05em; margin-right: 4px; }
+.filter-btn {
+  padding: 6px 14px; border-radius: 20px; border: 2px solid var(--tan);
+  background: var(--paper); font-size: .82rem; font-weight: 500;
+  cursor: pointer; transition: all .15s; display: flex; align-items: center; gap: 6px; color: var(--dark);
+}
+.filter-btn:hover { border-color: var(--brown); }
+.filter-btn.active              { background: var(--dark);   color: white; border-color: var(--dark);   }
+.filter-btn.cat-show.active     { background: var(--purple); color: white; border-color: var(--purple); }
+.filter-btn.cat-sport.active    { background: var(--green);  color: white; border-color: var(--green);  }
+.filter-btn.cat-travel.active   { background: var(--blue);   color: white; border-color: var(--blue);   }
+.stats-bar { display: flex; gap: 18px; padding: 0 40px 12px; flex-wrap: wrap; }
+.stat-chip {
+  background: var(--paper); border: 2px solid var(--tan); border-radius: 10px;
+  padding: 6px 13px; display: flex; align-items: center; gap: 7px; font-size: .8rem;
+}
+.stat-chip .num { font-family: 'Caveat', cursive; font-size: 1.2rem; font-weight: 700; color: var(--brown); }
+.memories-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: 26px; padding: 10px 40px 60px;
+}
+
+/* ── POLAROID CARD ── */
+.memory-card {
+  background: white; border-radius: 4px; padding: 13px 13px 34px;
+  box-shadow: 4px 4px 0 var(--tan), 6px 6px 0 rgba(139,99,72,.14);
+  cursor: pointer; transition: all .2s; position: relative; animation: cardIn .3s ease both;
+}
+@keyframes cardIn { from{opacity:0;transform:scale(.92) translateY(10px)} to{opacity:1;transform:scale(1) translateY(0)} }
+.memory-card:hover { transform: translateY(-4px) rotate(.5deg); box-shadow: 6px 10px 0 var(--tan), 8px 12px 0 rgba(139,99,72,.12); }
+.memory-card:nth-child(even)       { transform: rotate(-1.2deg); }
+.memory-card:nth-child(even):hover { transform: translateY(-4px) rotate(-.5deg); }
+.memory-card:nth-child(3n)         { transform: rotate(1.5deg); }
+.memory-card:nth-child(3n):hover   { transform: translateY(-4px) rotate(1deg); }
+.card-photo { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; }
+.card-photo-placeholder {
+  width:100%; aspect-ratio:4/3; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:8px;
+  font-size:3rem; background:linear-gradient(135deg,var(--tan),#d4c4aa);
+}
+.card-photo-placeholder span { font-size:.73rem; color:var(--brown); font-weight:500; }
+.card-category-badge {
+  position:absolute; top:10px; right:10px; padding:3px 9px; border-radius:20px;
+  font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em;
+  color:white; box-shadow:1px 1px 4px rgba(0,0,0,.2);
+}
+.badge-show   { background:var(--purple); }
+.badge-sport  { background:var(--green);  }
+.badge-travel { background:var(--blue);   }
+.card-link-badge {
+  position:absolute; bottom:8px; left:8px; background:var(--blue); color:white;
+  border-radius:6px; padding:3px 7px; font-size:.63rem; font-weight:700;
+  letter-spacing:.05em; text-transform:uppercase;
+}
+.card-body { padding:11px 4px 0; }
+.card-title { font-family:'Caveat',cursive; font-size:1.18rem; font-weight:700; color:var(--dark); line-height:1.2; margin-bottom:4px; }
+.card-meta  { font-size:.73rem; color:var(--brown); display:flex; gap:8px; flex-wrap:wrap; }
+.card-meta span { display:flex; align-items:center; gap:3px; }
+.card-rating { margin-top:5px; font-size:.82rem; letter-spacing:.1em; }
+.card-score {
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  background:var(--dark); border-radius:8px; padding:4px 7px; margin-top:6px;
+  font-family:'Caveat',cursive; font-size:.95rem; color:white; font-weight:700;
+}
+.card-score .score-num  { background:var(--green); border-radius:4px; padding:0 5px; font-size:1.1rem; }
+.card-score .score-x    { font-size:.78rem; color:rgba(255,255,255,.45); font-family:'Inter',sans-serif; }
+.card-score .score-team { max-width:66px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.86rem; }
+.tape {
+  position:absolute; width:60px; height:20px; background:rgba(255,220,100,.55);
+  border-radius:2px; top:-10px; left:50%; transform:translateX(-50%) rotate(-2deg);
+  box-shadow:inset 0 0 0 1px rgba(180,140,0,.2);
+}
+.memory-card:nth-child(2n) .tape { transform:translateX(-50%) rotate(2deg);  background:rgba(180,220,255,.55); }
+.memory-card:nth-child(3n) .tape { transform:translateX(-50%) rotate(-3deg); width:70px; background:rgba(255,180,180,.5); }
+.empty-state { grid-column:1/-1; text-align:center; padding:70px 20px; }
+.empty-state .big-icon { font-size:4.5rem; margin-bottom:14px; }
+.empty-state h2 { font-family:'Caveat',cursive; font-size:1.9rem; color:var(--brown); margin-bottom:7px; }
+.empty-state p  { color:#999; font-size:.93rem; }
+
+/* ══════════════════════════════════════
+   TIMELINE
+══════════════════════════════════════ */
+.timeline-stats-strip {
+  display:flex; gap:18px; flex-wrap:wrap; padding:14px 40px;
+  background:rgba(255,253,247,.9); border-bottom:2px dashed var(--tan);
+}
+.tl-stat { display:flex; flex-direction:column; align-items:center; gap:2px; }
+.tl-stat .tl-stat-num   { font-family:'Caveat',cursive; font-size:1.7rem; font-weight:700; color:var(--brown); line-height:1; }
+.tl-stat .tl-stat-label { font-size:.67rem; color:#999; text-transform:uppercase; letter-spacing:.06em; }
+.timeline-view { padding:28px 0 80px; position:relative; }
+.timeline-spine { position:absolute; left:80px; top:0; bottom:0; width:2px; background:repeating-linear-gradient(180deg,var(--sepia) 0,var(--sepia) 6px,transparent 6px,transparent 14px); pointer-events:none; }
+.timeline-year-group { margin-bottom:18px; }
+.timeline-year-stamp { display:flex; align-items:center; gap:0; padding:0 40px; margin-bottom:0; position:sticky; top:125px; z-index:10; }
+.timeline-year-label { font-family:'Caveat',cursive; font-size:3.8rem; font-weight:700; color:var(--dark); opacity:.1; line-height:1; user-select:none; transform:rotate(-2deg); }
+.timeline-year-line  { flex:1; height:2px; background:repeating-linear-gradient(90deg,var(--tan) 0,var(--tan) 8px,transparent 8px,transparent 16px); margin-left:14px; margin-top:18px; }
+.timeline-year-count { font-family:'Caveat',cursive; font-size:.95rem; font-weight:600; color:var(--brown); margin-left:10px; margin-top:18px; white-space:nowrap; }
+.timeline-entries { padding:0 40px 0 108px; }
+.timeline-entry { display:flex; gap:18px; align-items:flex-start; margin-bottom:28px; position:relative; animation:cardIn .4s ease both; }
+.timeline-entry::before {
+  content:''; position:absolute; left:-48px; top:16px; width:13px; height:13px;
+  background:var(--paper); border:3px solid var(--sepia); border-radius:50%; box-shadow:0 0 0 3px var(--cream);
+}
+.timeline-entry.cat-show::before   { border-color:var(--purple); background:rgba(142,68,173,.15); }
+.timeline-entry.cat-sport::before  { border-color:var(--green);  background:rgba(39,174,96,.15); }
+.timeline-entry.cat-travel::before { border-color:var(--blue);   background:rgba(41,128,185,.15); }
+.timeline-entry::after { content:''; position:absolute; left:-35px; top:22px; width:30px; height:1px; background:repeating-linear-gradient(90deg,var(--sepia) 0,var(--sepia) 4px,transparent 4px,transparent 8px); }
+.timeline-thumb {
+  width:96px; height:76px; flex-shrink:0; border-radius:4px; overflow:hidden;
+  box-shadow:3px 3px 0 var(--tan); transform:rotate(-1.5deg);
+  background:linear-gradient(135deg,var(--tan),#d4c4aa);
+  display:flex; align-items:center; justify-content:center; font-size:1.9rem;
+  cursor:pointer; transition:transform .2s; border:3px solid white;
+}
+.timeline-thumb:hover { transform:rotate(0) scale(1.04); }
+.timeline-thumb img { width:100%; height:100%; object-fit:cover; }
+.timeline-entry:nth-child(even) .timeline-thumb { transform:rotate(1deg); }
+.timeline-entry:nth-child(even) .timeline-thumb:hover { transform:rotate(0) scale(1.04); }
+.timeline-content { flex:1; cursor:pointer; padding:2px 0; }
+.timeline-content:hover .tl-title { text-decoration:underline; text-decoration-color:var(--tan); }
+.tl-date  { font-size:.7rem; color:var(--brown); margin-bottom:2px; font-family:'IM Fell English',serif; font-style:italic; }
+.tl-title { font-family:'Caveat',cursive; font-size:1.25rem; font-weight:700; color:var(--dark); line-height:1.2; margin-bottom:4px; }
+.tl-meta  { font-size:.73rem; color:var(--brown); display:flex; gap:9px; flex-wrap:wrap; margin-bottom:4px; }
+.tl-score { display:inline-flex; align-items:center; gap:5px; background:var(--dark); color:white; border-radius:6px; padding:2px 7px; font-family:'Caveat',cursive; font-size:.88rem; font-weight:700; }
+.tl-score .sn { color:var(--green); font-size:.95rem; }
+.tl-notes-preview { font-size:.76rem; color:#888; font-style:italic; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:320px; margin-top:2px; }
+.tl-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:10px; font-size:.66rem; font-weight:700; color:white; margin-bottom:4px; }
+.tl-badge.cat-show   { background:var(--purple); }
+.tl-badge.cat-sport  { background:var(--green);  }
+.tl-badge.cat-travel { background:var(--blue);   }
+.timeline-empty { text-align:center; padding:70px 20px; }
+.timeline-empty h2 { font-family:'Caveat',cursive; font-size:1.8rem; color:var(--brown); margin-top:14px; }
+
+/* ══════════════════════════════════════
+   VIDA EM NÚMEROS
+══════════════════════════════════════ */
+.numbers-view { padding:28px 40px 80px; }
+.numbers-header    { font-family:'Caveat',cursive; font-size:2.3rem; font-weight:700; color:var(--dark); margin-bottom:3px; }
+.numbers-subheader { font-family:'IM Fell English',serif; font-style:italic; color:var(--brown); font-size:.93rem; margin-bottom:28px; }
+.numbers-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(195px,1fr)); gap:22px; }
+.num-card {
+  background:white; border-radius:4px; padding:17px 15px 20px;
+  box-shadow:4px 4px 0 var(--tan),5px 5px 0 rgba(139,99,72,.12);
+  position:relative; animation:cardIn .3s ease both;
+}
+.num-card:nth-child(2n) { transform:rotate(-1deg); }
+.num-card:nth-child(3n) { transform:rotate(1.2deg); }
+.num-card:nth-child(4n) { transform:rotate(-.6deg); }
+.num-card .tape { top:-9px; left:50%; transform:translateX(-50%) rotate(-1.5deg); }
+.num-card:nth-child(2n) .tape { transform:translateX(-50%) rotate(1.5deg); background:rgba(180,220,255,.6); }
+.num-card-icon  { font-size:1.9rem; margin-bottom:5px; }
+.num-card-value { font-family:'Caveat',cursive; font-size:3rem; font-weight:700; color:var(--dark); line-height:1; margin-bottom:2px; }
+.num-card-value.accent { color:var(--accent); } .num-card-value.green { color:var(--green); }
+.num-card-value.blue   { color:var(--blue);   } .num-card-value.purple{ color:var(--purple);}
+.num-card-value.yellow { color:var(--yellow); }
+.num-card-label { font-size:.73rem; color:var(--brown); font-weight:600; text-transform:uppercase; letter-spacing:.05em; line-height:1.3; }
+.num-card-sub   { font-size:.7rem; color:#aaa; margin-top:4px; font-style:italic; }
+.num-card-wide { grid-column:1/-1; background:white; border-radius:4px; padding:20px 18px 24px; box-shadow:4px 4px 0 var(--tan),5px 5px 0 rgba(139,99,72,.12); position:relative; transform:rotate(-.3deg); }
+.num-card-wide .tape { top:-9px; left:28%; width:78px; background:rgba(255,220,100,.6); }
+.year-chart-title { font-family:'Caveat',cursive; font-size:1.25rem; font-weight:700; color:var(--dark); margin-bottom:14px; }
+.year-bars { display:flex; align-items:flex-end; gap:10px; height:78px; }
+.year-bar-col { display:flex; flex-direction:column; align-items:center; gap:3px; flex:1; }
+.year-bar-wrap { flex:1; display:flex; align-items:flex-end; width:100%; }
+.year-bar { width:100%; border-radius:3px 3px 0 0; background:linear-gradient(180deg,var(--sepia),var(--brown)); min-height:4px; }
+.year-bar-label { font-family:'Caveat',cursive; font-size:.8rem; color:var(--brown); }
+.year-bar-count { font-family:'Caveat',cursive; font-size:.76rem; color:var(--brown); font-weight:700; margin-bottom:1px; }
+.numbers-empty { text-align:center; padding:70px 20px; }
+.numbers-empty h2 { font-family:'Caveat',cursive; font-size:1.8rem; color:var(--brown); margin-top:14px; }
+
+/* ══════════════════════════════════════
+   RANKING
+══════════════════════════════════════ */
+.ranking-view { padding: 28px 40px 80px; }
+
+.ranking-header {
+  font-family: 'Caveat', cursive; font-size: 2.3rem; font-weight: 700;
+  color: var(--dark); margin-bottom: 3px;
+}
+.ranking-subheader {
+  font-family: 'IM Fell English', serif; font-style: italic;
+  color: var(--brown); font-size: .93rem; margin-bottom: 36px;
+}
+
+/* Sub-filter tabs inside ranking */
+.ranking-cat-tabs {
+  display: flex; gap: 8px; margin-bottom: 32px; flex-wrap: wrap;
+}
+.ranking-cat-btn {
+  padding: 7px 18px; border-radius: 20px; border: 2px solid var(--tan);
+  background: var(--paper); font-family: 'Caveat', cursive; font-size: 1rem; font-weight: 600;
+  cursor: pointer; transition: all .15s; display: flex; align-items: center; gap: 6px; color: var(--dark);
+}
+.ranking-cat-btn:hover { border-color: var(--brown); }
+.ranking-cat-btn.active-all    { background: var(--dark);   color: white; border-color: var(--dark);   }
+.ranking-cat-btn.active-show   { background: var(--purple); color: white; border-color: var(--purple); }
+.ranking-cat-btn.active-sport  { background: var(--green);  color: white; border-color: var(--green);  }
+.ranking-cat-btn.active-travel { background: var(--blue);   color: white; border-color: var(--blue);   }
+
+/* Category section */
+.ranking-section { margin-bottom: 48px; }
+
+.ranking-section-title {
+  font-family: 'Caveat', cursive; font-size: 1.7rem; font-weight: 700;
+  color: var(--dark); margin-bottom: 20px;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 3px dashed var(--tan); padding-bottom: 8px;
+}
+
+/* PODIUM — top 3 */
+.podium {
+  display: flex; align-items: flex-end; justify-content: center;
+  gap: 12px; margin-bottom: 28px; flex-wrap: wrap;
+}
+
+.podium-item {
+  display: flex; flex-direction: column; align-items: center;
+  width: 170px; cursor: pointer; transition: transform .2s;
+}
+.podium-item:hover { transform: translateY(-4px); }
+
+.podium-card {
+  background: white; border-radius: 4px; padding: 10px 10px 26px;
+  box-shadow: 4px 4px 0 var(--tan); position: relative; width: 100%;
+  border-top: 4px solid transparent;
+}
+.podium-card.rank-1 { border-top-color: var(--gold);   box-shadow: 4px 4px 0 rgba(212,160,23,.5); }
+.podium-card.rank-2 { border-top-color: var(--silver); box-shadow: 4px 4px 0 rgba(158,158,158,.4); }
+.podium-card.rank-3 { border-top-color: var(--bronze); box-shadow: 4px 4px 0 rgba(205,127,50,.4); }
+
+.podium-tape { position:absolute; width:50px; height:18px; background:rgba(255,220,100,.55); border-radius:2px; top:-9px; left:50%; transform:translateX(-50%) rotate(-2deg); }
+.podium-item:nth-child(2) .podium-tape { background:rgba(180,220,255,.6); transform:translateX(-50%) rotate(1.5deg); }
+.podium-item:nth-child(3) .podium-tape { background:rgba(255,180,180,.5); transform:translateX(-50%) rotate(-1deg); }
+
+.podium-photo {
+  width: 100%; aspect-ratio: 4/3; border-radius: 2px;
+  object-fit: cover; margin-bottom: 8px;
+}
+.podium-photo-placeholder {
+  width: 100%; aspect-ratio: 4/3; border-radius: 2px; margin-bottom: 8px;
+  background: linear-gradient(135deg, var(--tan), #d4c4aa);
+  display: flex; align-items: center; justify-content: center; font-size: 2rem;
+}
+.podium-title { font-family: 'Caveat', cursive; font-size: 1.05rem; font-weight: 700; color: var(--dark); line-height: 1.2; text-align: center; }
+.podium-sub   { font-size: .7rem; color: var(--brown); text-align: center; margin-top: 3px; }
+.podium-stars { font-size: .8rem; text-align: center; margin-top: 3px; }
+
+/* Pedestal */
+.podium-pedestal {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 16px; border-radius: 6px; width: 100%;
+  font-family: 'Caveat', cursive; font-weight: 700; font-size: 1.3rem;
+  margin-top: 6px; color: white;
+}
+.podium-pedestal.rank-1 { background: var(--gold);   min-height: 60px; }
+.podium-pedestal.rank-2 { background: var(--silver); min-height: 48px; }
+.podium-pedestal.rank-3 { background: var(--bronze); min-height: 38px; }
+
+/* Full ranked list */
+.ranking-list { display: flex; flex-direction: column; gap: 10px; }
+
+.ranking-row {
+  display: flex; align-items: center; gap: 14px;
+  background: white; border-radius: 10px; padding: 10px 14px;
+  box-shadow: 2px 2px 0 var(--tan); cursor: pointer;
+  transition: all .15s; position: relative;
+  border-left: 4px solid var(--tan);
+  animation: cardIn .3s ease both;
+}
+.ranking-row:hover { transform: translateX(4px); box-shadow: 3px 3px 0 var(--tan); }
+
+.ranking-row.cat-show   { border-left-color: var(--purple); }
+.ranking-row.cat-sport  { border-left-color: var(--green);  }
+.ranking-row.cat-travel { border-left-color: var(--blue);   }
+
+.rank-pos {
+  font-family: 'Caveat', cursive; font-size: 2rem; font-weight: 700;
+  color: var(--tan); width: 38px; text-align: center; flex-shrink: 0; line-height: 1;
+}
+.rank-pos.top1 { color: var(--gold);   }
+.rank-pos.top2 { color: var(--silver); }
+.rank-pos.top3 { color: var(--bronze); }
+
+.rank-thumb {
+  width: 56px; height: 44px; border-radius: 4px; flex-shrink: 0;
+  object-fit: cover; border: 2px solid var(--tan);
+  background: linear-gradient(135deg, var(--tan), #d4c4aa);
+  display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+  overflow: hidden;
+}
+.rank-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.rank-info { flex: 1; min-width: 0; }
+.rank-title { font-family: 'Caveat', cursive; font-size: 1.1rem; font-weight: 700; color: var(--dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-meta  { font-size: .72rem; color: var(--brown); display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+
+.rank-stars { font-size: .85rem; flex-shrink: 0; letter-spacing: .05em; }
+.rank-no-stars { font-size: .75rem; color: #bbb; font-style: italic; }
+
+/* Divider for unrated */
+.ranking-unrated-divider {
+  display: flex; align-items: center; gap: 10px;
+  margin: 20px 0 14px; font-size: .75rem; color: #bbb;
+  text-transform: uppercase; letter-spacing: .08em;
+}
+.ranking-unrated-divider::before,
+.ranking-unrated-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--tan);
+}
+
+.ranking-empty { text-align: center; padding: 40px 20px; color: #bbb; font-family: 'Caveat', cursive; font-size: 1.3rem; }
+
+/* Drag-and-drop states */
+.rank-handle {
+  color: var(--tan); cursor: grab; font-size: 1.1rem; flex-shrink: 0;
+  padding: 2px 5px; border-radius: 4px; line-height: 1; user-select: none;
+  transition: color .15s;
+}
+.rank-handle:hover  { color: var(--brown); }
+.rank-handle:active { cursor: grabbing; }
+
+.ranking-row.dragging {
+  opacity: .35; transform: scale(.97) !important;
+  box-shadow: none !important; cursor: grabbing;
+}
+.ranking-row.drag-over {
+  background: var(--cream) !important;
+  border-left-width: 6px !important;
+  box-shadow: 0 0 0 2px var(--sepia), 2px 2px 0 var(--tan) !important;
+  transform: translateX(3px) !important;
+}
+
+.ranking-custom-tag {
+  font-family: 'Caveat', cursive; font-size: .82rem; font-weight: 600;
+  color: var(--yellow); background: rgba(243,156,18,.1);
+  border: 1.5px solid rgba(243,156,18,.35); border-radius: 8px;
+  padding: 2px 8px; display: inline-flex; align-items: center; gap: 4px;
+  vertical-align: middle;
+}
+.btn-reset-rank {
+  font-family: 'Caveat', cursive; font-size: .85rem; font-weight: 600;
+  color: var(--brown); background: none; border: 1.5px solid var(--tan);
+  border-radius: 8px; padding: 2px 10px; cursor: pointer;
+  transition: all .15s; vertical-align: middle; margin-left: 6px;
+}
+.btn-reset-rank:hover { background: var(--tan); color: var(--dark); }
+
+/* ══════════════════════════════════════
+   MAPA
+══════════════════════════════════════ */
+.map-view { padding: 0; }
+
+.map-top-bar {
+  display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+  padding: 14px 40px; background: var(--paper); border-bottom: 2px solid var(--tan);
+}
+.map-stat { display: flex; align-items: center; gap: 7px; font-size: .82rem; color: var(--brown); }
+.map-stat strong { font-family: 'Caveat', cursive; font-size: 1.3rem; color: var(--dark); }
+
+.map-legend {
+  display: flex; gap: 14px; flex-wrap: wrap; margin-left: auto;
+}
+.map-legend-item { display: flex; align-items: center; gap: 5px; font-size: .78rem; color: var(--brown); }
+.legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+
+.map-container-wrap {
+  position: relative;
+}
+
+#leafletMap {
+  width: 100%; height: calc(100vh - 200px); min-height: 400px;
+  filter: sepia(35%) saturate(85%) brightness(1.05);
+}
+
+.map-loading {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(253,246,236,.85); z-index: 1000;
+  font-family: 'Caveat', cursive; font-size: 1.4rem; color: var(--brown); gap: 10px;
+}
+.map-loading.hidden { display: none; }
+.map-loading-spinner {
+  width: 36px; height: 36px; border: 4px solid var(--tan);
+  border-top-color: var(--brown); border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Custom Leaflet pin */
+.map-pin {
+  width: 32px; height: 32px; border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg); display: flex; align-items: center; justify-content: center;
+  font-size: 14px; box-shadow: 2px 2px 6px rgba(0,0,0,.3);
+  border: 2px solid white;
+}
+.map-pin-inner { transform: rotate(45deg); line-height: 1; }
+.map-pin.pin-show   { background: var(--purple); }
+.map-pin.pin-sport  { background: var(--green);  }
+.map-pin.pin-travel { background: var(--blue);   }
+.map-pin.pin-multi  { background: var(--accent); }
+
+/* Leaflet popup custom */
+.leaflet-popup-content-wrapper {
+  background: var(--paper) !important; border-radius: 10px !important;
+  box-shadow: 4px 4px 0 var(--tan) !important; border: 2px solid var(--tan) !important;
+  padding: 0 !important;
+}
+.leaflet-popup-content { margin: 0 !important; padding: 0 !important; }
+.leaflet-popup-tip { background: var(--paper) !important; }
+
+.map-popup { padding: 14px 16px; min-width: 200px; max-width: 260px; }
+.map-popup-title { font-family: 'Caveat', cursive; font-size: 1.15rem; font-weight: 700; color: var(--dark); margin-bottom: 4px; }
+.map-popup-meta  { font-size: .75rem; color: var(--brown); margin-bottom: 8px; }
+.map-popup-item  { padding: 6px 0; border-top: 1px solid var(--tan); cursor: pointer; display: flex; align-items: center; gap: 7px; }
+.map-popup-item:hover .map-popup-item-title { text-decoration: underline; }
+.map-popup-item-title { font-family: 'Caveat', cursive; font-size: 1rem; font-weight: 700; color: var(--dark); flex: 1; }
+.map-popup-item-badge { font-size: .65rem; font-weight: 700; color: white; padding: 2px 6px; border-radius: 8px; white-space: nowrap; }
+.map-popup-no-coords { font-size: .82rem; color: #bbb; font-style: italic; padding: 10px; text-align: center; }
+
+/* ══════════════════════════════════════
+   MODAL SHARED
+══════════════════════════════════════ */
+.modal-overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(61,43,31,.55); backdrop-filter:blur(4px);
+  z-index:2000; align-items:center; justify-content:center; padding:20px;
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background:var(--paper); border-radius:16px; width:100%; max-width:560px;
+  max-height:92vh; overflow-y:auto; box-shadow:8px 8px 0 var(--dark);
+  animation:modalIn .25s ease both; position:relative;
+}
+@keyframes modalIn { from{opacity:0;transform:scale(.94) translateY(20px)} to{opacity:1;transform:scale(1) translateY(0)} }
+.modal-header { padding:20px 26px 13px; border-bottom:2px solid var(--tan); display:flex; align-items:center; justify-content:space-between; }
+.modal-header h2 { font-family:'Caveat',cursive; font-size:1.6rem; color:var(--dark); }
+.btn-close { background:none; border:none; font-size:1.4rem; cursor:pointer; color:var(--brown); line-height:1; padding:4px; border-radius:6px; transition:background .15s; }
+.btn-close:hover { background:var(--tan); }
+.modal-body { padding:20px 26px; }
+.form-group { margin-bottom:14px; }
+.form-group label { display:block; font-size:.76rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--brown); margin-bottom:5px; }
+.form-group input,.form-group textarea { width:100%; padding:9px 13px; border:2px solid var(--tan); border-radius:10px; font-family:'Inter',sans-serif; font-size:.88rem; color:var(--dark); background:white; transition:border-color .15s; outline:none; }
+.form-group input:focus,.form-group textarea:focus { border-color:var(--brown); }
+.form-group textarea { resize:vertical; min-height:78px; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:13px; }
+.cat-selector { display:flex; gap:9px; }
+.cat-option { flex:1; border:2px solid var(--tan); border-radius:10px; padding:9px 7px; text-align:center; cursor:pointer; transition:all .15s; background:white; }
+.cat-option:hover { border-color:var(--brown); }
+.cat-option .cat-icon { font-size:1.4rem; margin-bottom:3px; }
+.cat-option .cat-name { font-size:.68rem; font-weight:600; color:var(--brown); }
+.cat-option.selected-show   { border-color:var(--purple); background:rgba(142,68,173,.08); }
+.cat-option.selected-sport  { border-color:var(--green);  background:rgba(39,174,96,.08); }
+.cat-option.selected-travel { border-color:var(--blue);   background:rgba(41,128,185,.08); }
+.star-rating { display:flex; gap:6px; }
+.star { font-size:1.35rem; cursor:pointer; transition:transform .1s; filter:grayscale(1); }
+.star:hover,.star.active { filter:grayscale(0); transform:scale(1.2); }
+.sport-section { display:none; background:rgba(39,174,96,.07); border:2px solid rgba(39,174,96,.25); border-radius:12px; padding:13px; margin-bottom:14px; animation:fadeSlide .2s ease; }
+.sport-section.visible { display:block; }
+@keyframes fadeSlide { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }
+.sport-section-title { font-size:.74rem; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--green); margin-bottom:9px; }
+.score-input-grid { display:grid; grid-template-columns:1fr 54px; gap:7px; align-items:end; }
+.score-input-grid + .score-input-grid { margin-top:8px; }
+.score-input-grid input[type=number] { text-align:center; font-family:'Caveat',cursive; font-size:1.25rem; font-weight:700; padding:7px 4px; }
+.photo-upload-area { border:2px dashed var(--tan); border-radius:10px; padding:16px; text-align:center; cursor:pointer; transition:all .15s; background:white; position:relative; }
+.photo-upload-area:hover { border-color:var(--brown); background:var(--cream); }
+.photo-upload-area input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.photo-upload-area .upload-icon { font-size:1.7rem; margin-bottom:3px; }
+.photo-upload-area p { font-size:.78rem; color:var(--brown); }
+.photo-previews { display:flex; gap:7px; flex-wrap:wrap; margin-top:9px; }
+.photo-preview-wrap { position:relative; width:65px; height:65px; }
+.photo-preview-wrap img { width:65px; height:65px; object-fit:cover; border-radius:6px; border:2px solid var(--tan); }
+.photo-preview-wrap .remove-photo { position:absolute; top:-5px; right:-5px; background:var(--accent); color:white; border:none; border-radius:50%; width:17px; height:17px; font-size:.65rem; cursor:pointer; display:flex; align-items:center; justify-content:center; line-height:1; }
+.modal-footer { padding:13px 26px 20px; display:flex; gap:11px; justify-content:flex-end; }
+.btn-cancel { padding:9px 17px; border-radius:10px; border:2px solid var(--tan); background:white; font-size:.87rem; cursor:pointer; font-weight:500; color:var(--dark); transition:all .15s; }
+.btn-cancel:hover { background:var(--tan); }
+.btn-save { padding:9px 24px; border-radius:10px; border:none; background:var(--accent); color:white; font-size:.88rem; font-weight:600; cursor:pointer; box-shadow:3px 3px 0 var(--dark); transition:all .15s; }
+.btn-save:hover { transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--dark); }
+.detail-photo-strip { display:flex; gap:7px; overflow-x:auto; margin-bottom:16px; padding-bottom:4px; }
+.detail-photo-strip img { height:145px; width:auto; border-radius:8px; object-fit:cover; flex-shrink:0; border:3px solid white; box-shadow:2px 2px 8px var(--shadow); }
+.detail-main-photo { width:100%; max-height:270px; object-fit:cover; border-radius:10px; margin-bottom:13px; box-shadow:4px 4px 0 var(--tan); }
+.detail-photo-placeholder { width:100%; height:170px; background:linear-gradient(135deg,var(--tan),#d4c4aa); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:4rem; margin-bottom:13px; }
+.detail-tags { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:9px; }
+.detail-tag { padding:4px 10px; border-radius:20px; font-size:.74rem; font-weight:600; border:2px solid currentColor; }
+.detail-title { font-family:'Caveat',cursive; font-size:1.85rem; color:var(--dark); margin-bottom:6px; line-height:1.2; }
+.detail-meta  { display:flex; gap:13px; flex-wrap:wrap; font-size:.78rem; color:var(--brown); margin-bottom:11px; }
+.detail-meta span { display:flex; align-items:center; gap:4px; }
+.detail-notes { background:rgba(255,220,100,.2); border-left:4px solid var(--yellow); border-radius:0 8px 8px 0; padding:11px 15px; font-size:.87rem; line-height:1.6; white-space:pre-wrap; color:var(--dark); }
+.detail-scoreboard { display:flex; align-items:center; background:var(--dark); border-radius:14px; margin-bottom:15px; overflow:hidden; box-shadow:4px 4px 0 rgba(39,174,96,.3); }
+.detail-score-team { flex:1; padding:15px 11px; text-align:center; }
+.detail-score-team .team-name  { font-family:'Caveat',cursive; font-size:1.1rem; font-weight:700; color:white; margin-bottom:4px; line-height:1.2; }
+.detail-score-team .team-score { font-family:'Caveat',cursive; font-size:2.6rem; font-weight:700; color:var(--green); line-height:1; }
+.detail-score-divider { padding:0 11px; font-family:'Caveat',cursive; font-size:1.7rem; color:rgba(255,255,255,.3); flex-shrink:0; }
+.link-btn { display:inline-flex; align-items:center; gap:7px; padding:8px 15px; background:white; border:2px solid var(--blue); border-radius:10px; color:var(--blue); font-size:.82rem; font-weight:600; cursor:pointer; text-decoration:none; transition:all .15s; margin-top:11px; }
+.link-btn:hover { background:var(--blue); color:white; }
+.detail-actions { display:flex; gap:9px; justify-content:flex-end; padding:13px 26px 20px; border-top:2px solid var(--tan); }
+.btn-delete { padding:8px 15px; border-radius:10px; border:2px solid #e74c3c; background:white; color:#e74c3c; font-size:.82rem; font-weight:600; cursor:pointer; transition:all .15s; }
+.btn-delete:hover { background:#e74c3c; color:white; }
+
+/* ══ SCROLLBAR ══ */
+::-webkit-scrollbar { width:8px; height:8px; }
+::-webkit-scrollbar-track { background:var(--cream); }
+::-webkit-scrollbar-thumb { background:var(--tan); border-radius:4px; }
+::-webkit-scrollbar-thumb:hover { background:var(--brown); }
+
+/* ══ RESPONSIVE ══ */
+@media (max-width:640px) {
+  header,.tabs-nav { padding-left:16px; padding-right:16px; }
+  .gallery-controls,.stats-bar { padding-left:16px; padding-right:16px; }
+  .memories-grid { padding:10px 16px 60px; gap:16px; }
+  .numbers-view,.ranking-view { padding:18px 16px 60px; }
+  .map-top-bar { padding:12px 16px; }
+  .timeline-entries { padding-left:66px; padding-right:16px; }
+  .timeline-year-stamp,.timeline-stats-strip { padding-left:16px; padding-right:16px; }
+  .form-row { grid-template-columns:1fr; }
+  .header-title h1 { font-size:1.35rem; }
+  .podium { gap:6px; }
+  .podium-item { width:120px; }
+  #leafletMap { height:55vh; }
+}
+
+/* ══ LOADING OVERLAY ══ */
+#loadingOverlay {
+  position:fixed; inset:0; background:var(--cream); z-index:9999;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;
+  transition:opacity .5s;
+}
+#loadingOverlay.hidden { opacity:0; pointer-events:none; }
+.loading-box {
+  background:var(--paper); border:3px solid var(--tan); border-radius:16px;
+  padding:40px 56px; text-align:center;
+  box-shadow:6px 6px 0 var(--tan), 8px 8px 0 rgba(139,99,72,.1);
+}
+.loading-icon { font-size:3.2rem; display:inline-block; animation:loadRock 1.8s ease-in-out infinite; }
+@keyframes loadRock { 0%,100%{transform:rotate(-10deg)} 50%{transform:rotate(10deg)} }
+.loading-title { font-family:'Caveat',cursive; font-size:1.8rem; font-weight:700; color:var(--dark); margin-top:14px; }
+.loading-msg { font-size:.82rem; color:var(--brown); margin-top:7px; }
+.loading-dot { display:inline-block; animation:blink 1.4s infinite both; }
+.loading-dot:nth-child(2) { animation-delay:.2s; }
+.loading-dot:nth-child(3) { animation-delay:.4s; }
+@keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
+
+/* ══ SYNC STATUS BADGE ══ */
+.sync-status {
+  position:fixed; bottom:20px; right:20px; background:var(--paper); border:2px solid var(--tan);
+  border-radius:10px; padding:8px 14px; font-size:.78rem; color:var(--brown);
+  box-shadow:2px 2px 0 var(--tan); z-index:500; display:flex; align-items:center; gap:7px;
+  opacity:0; transition:opacity .3s; pointer-events:none;
+}
+.sync-status.show { opacity:1; }
+.sync-dot { width:8px; height:8px; border-radius:50%; background:var(--green); flex-shrink:0; }
+.sync-dot.saving { background:var(--yellow); animation:dotPulse .8s infinite; }
+.sync-dot.error  { background:var(--accent); }
+@keyframes dotPulse { 0%,100%{opacity:1} 50%{opacity:.25} }
+</style>
+</head>
+<body>
+
+<!-- ════════ LOADING OVERLAY ════════ -->
+<div id="loadingOverlay">
+  <div class="loading-box">
+    <span class="loading-icon">📦</span>
+    <div class="loading-title">Caixa de Memórias</div>
+    <div class="loading-msg">Carregando suas memórias<span class="loading-dot">.</span><span class="loading-dot">.</span><span class="loading-dot">.</span></div>
+  </div>
+</div>
+
+<!-- ════════ SYNC BADGE ════════ -->
+<div id="syncStatus" class="sync-status">
+  <div id="syncDot" class="sync-dot"></div>
+  <span id="syncMsg">Salvo</span>
+</div>
+
+<!-- ════════ HEADER ════════ -->
+<header>
+  <div class="header-title">
+    <div class="icon-box">📦</div>
+    <div>
+      <h1>Caixa de Memórias</h1>
+      <p>Seus momentos mais especiais</p>
+    </div>
+  </div>
+  <button class="btn-add" onclick="openAddModal()">＋ Nova memória</button>
+</header>
+
+<!-- ════════ TABS ════════ -->
+<nav class="tabs-nav">
+  <button class="tab-btn active"  onclick="switchTab('gallery',  this)">🗂 Galeria</button>
+  <button class="tab-btn"         onclick="switchTab('timeline', this)">📅 Timeline</button>
+  <button class="tab-btn"         onclick="switchTab('numbers',  this)">✨ Números</button>
+  <button class="tab-btn"         onclick="switchTab('ranking',  this)">🏆 Ranking</button>
+  <button class="tab-btn"         onclick="switchTab('map',      this)">🗺️ Mapa</button>
+</nav>
+
+<!-- ════════ GALLERY ════════ -->
+<div id="view-gallery" class="view active">
+  <div class="gallery-controls">
+    <span class="filter-label">Filtrar:</span>
+    <button class="filter-btn active"       onclick="setFilter('all',    this)">🗂 Todas</button>
+    <button class="filter-btn cat-show"     onclick="setFilter('show',   this)">🎵 Shows</button>
+    <button class="filter-btn cat-sport"    onclick="setFilter('sport',  this)">⚽ Esportes</button>
+    <button class="filter-btn cat-travel"   onclick="setFilter('travel', this)">✈️ Viagens</button>
+  </div>
+  <div class="stats-bar" id="statsBar"></div>
+  <div class="memories-grid" id="memoriesGrid">
+    <div class="empty-state" id="emptyState">
+      <div class="big-icon">📷</div>
+      <h2>Nenhuma memória ainda</h2>
+      <p>Clique em "Nova memória" para começar a construir sua caixa!</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ TIMELINE ════════ -->
+<div id="view-timeline" class="view">
+  <div class="timeline-stats-strip" id="tlStatsStrip"></div>
+  <div class="timeline-view" id="timelineView">
+    <div class="timeline-spine"></div>
+    <div id="timelineContent"></div>
+  </div>
+</div>
+
+<!-- ════════ NUMBERS ════════ -->
+<div id="view-numbers" class="view">
+  <div class="numbers-view" id="numbersView"></div>
+</div>
+
+<!-- ════════ RANKING ════════ -->
+<div id="view-ranking" class="view">
+  <div class="ranking-view">
+    <div class="ranking-header">🏆 Ranking</div>
+    <div class="ranking-subheader">Suas experiências da melhor à última</div>
+    <div class="ranking-cat-tabs">
+      <button class="ranking-cat-btn active-all" onclick="setRankingCat('all',   this)">🗂 Todas</button>
+      <button class="ranking-cat-btn"            onclick="setRankingCat('show',  this)">🎵 Shows</button>
+      <button class="ranking-cat-btn"            onclick="setRankingCat('sport', this)">⚽ Esportes</button>
+      <button class="ranking-cat-btn"            onclick="setRankingCat('travel',this)">✈️ Viagens</button>
+    </div>
+    <div id="rankingContent"></div>
+  </div>
+</div>
+
+<!-- ════════ MAPA ════════ -->
+<div id="view-map" class="view">
+  <div class="map-top-bar">
+    <div class="map-stat" id="mapStatCities"><strong>—</strong> cidades</div>
+    <div class="map-stat" id="mapStatCountries"><strong>—</strong> países</div>
+    <div class="map-stat" id="mapStatPins"><strong>—</strong> pins no mapa</div>
+    <div class="map-legend">
+      <div class="map-legend-item"><div class="legend-dot" style="background:var(--purple)"></div> Shows</div>
+      <div class="map-legend-item"><div class="legend-dot" style="background:var(--green)"></div> Esportes</div>
+      <div class="map-legend-item"><div class="legend-dot" style="background:var(--blue)"></div> Viagens</div>
+      <div class="map-legend-item"><div class="legend-dot" style="background:var(--accent)"></div> Múltiplos</div>
+    </div>
+  </div>
+  <div class="map-container-wrap">
+    <div id="leafletMap"></div>
+    <div class="map-loading" id="mapLoading">
+      <div class="map-loading-spinner"></div>
+      <span>Localizando memórias no mapa…</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ ADD MODAL ════════ -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>✨ Nova Memória</h2>
+      <button class="btn-close" onclick="closeAddModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Categoria</label>
+        <div class="cat-selector">
+          <div class="cat-option" id="cat-show"   onclick="selectCat('show')"><div class="cat-icon">🎵</div><div class="cat-name">Show / Festival</div></div>
+          <div class="cat-option" id="cat-sport"  onclick="selectCat('sport')"><div class="cat-icon">⚽</div><div class="cat-name">Jogo / Esporte</div></div>
+          <div class="cat-option" id="cat-travel" onclick="selectCat('travel')"><div class="cat-icon">✈️</div><div class="cat-name">Viagem / Passeio</div></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Título da memória *</label>
+        <input type="text" id="formTitle" placeholder="Ex: Rock in Rio, Flamengo x Flu, Viagem a Lisboa...">
+      </div>
+      <div class="sport-section" id="sportSection">
+        <div class="sport-section-title">⚽ Placar do jogo</div>
+        <div class="score-input-grid">
+          <div class="form-group" style="margin-bottom:0"><label>Time 1</label><input type="text" id="formTeam1" placeholder="Ex: Flamengo"></div>
+          <div class="form-group" style="margin-bottom:0"><label>Gols</label><input type="number" id="formScore1" min="0" max="99" placeholder="0"></div>
+        </div>
+        <div class="score-input-grid" style="margin-top:8px">
+          <div class="form-group" style="margin-bottom:0"><label>Time 2</label><input type="text" id="formTeam2" placeholder="Ex: Fluminense"></div>
+          <div class="form-group" style="margin-bottom:0"><label>Gols</label><input type="number" id="formScore2" min="0" max="99" placeholder="0"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Data</label><input type="date" id="formDate"></div>
+        <div class="form-group"><label>Local / Cidade</label><input type="text" id="formLocation" placeholder="Ex: Rio de Janeiro"></div>
+      </div>
+      <div class="form-group">
+        <label>Avaliação</label>
+        <div class="star-rating" id="starRating">
+          <span class="star" onclick="setStar(1)">⭐</span>
+          <span class="star" onclick="setStar(2)">⭐</span>
+          <span class="star" onclick="setStar(3)">⭐</span>
+          <span class="star" onclick="setStar(4)">⭐</span>
+          <span class="star" onclick="setStar(5)">⭐</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>🔗 Link (melhores momentos, site do evento…)</label>
+        <input type="url" id="formLink" placeholder="https://...">
+      </div>
+      <div class="form-group">
+        <label>Fotos</label>
+        <div class="photo-upload-area">
+          <input type="file" accept="image/*" multiple id="photoInput" onchange="handlePhotos(this)">
+          <div class="upload-icon">🖼️</div>
+          <p>Clique para adicionar fotos</p>
+        </div>
+        <div class="photo-previews" id="photoPreviews"></div>
+      </div>
+      <div class="form-group">
+        <label>Anotações / Memórias</label>
+        <textarea id="formNotes" placeholder="Escreva o que você lembra, sentiu, viveu nesse dia..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeAddModal()">Cancelar</button>
+      <button class="btn-save"   onclick="saveMemory()">💾 Salvar memória</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ DETAIL MODAL ════════ -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="detailModalTitle">Memória</h2>
+      <button class="btn-close" onclick="closeDetailModal()">✕</button>
+    </div>
+    <div class="modal-body" id="detailModalBody"></div>
+    <div class="detail-actions">
+      <button class="btn-delete" onclick="deleteCurrentMemory()">🗑 Excluir</button>
+      <button class="btn-cancel" onclick="closeDetailModal()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ════════════════════════════════════
+//  FIREBASE
+// ════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyA7uj2njBQw23HjyhLXHdf6auTuh3GkaA4",
+  authDomain: "caixa-memorias.firebaseapp.com",
+  projectId: "caixa-memorias",
+  storageBucket: "caixa-memorias.firebasestorage.app",
+  messagingSenderId: "1048474800173",
+  appId: "1:1048474800173:web:22acb3aa67281b833fa8a4"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ════════════════════════════════════
+//  STATE
+// ════════════════════════════════════
+let memories       = [];
+let currentFilter  = 'all';
+let currentRating  = 0;
+let currentPhotos  = [];
+let currentDetailId = null;
+let selectedCat    = null;
+let rankingCat     = 'all';
+let hasDragged     = false;
+let dragSrcId      = null;
+let dragSrcCat     = null;
+let customOrder    = {};
+
+// ── Sync badge helpers ────────────────────────────────────────
+let _syncTimer = null;
+function showSync(state, msg) {
+  const badge = document.getElementById('syncStatus');
+  const dot   = document.getElementById('syncDot');
+  const txt   = document.getElementById('syncMsg');
+  dot.className = 'sync-dot' + (state==='saving'?' saving':state==='error'?' error':'');
+  txt.textContent = msg;
+  badge.classList.add('show');
+  clearTimeout(_syncTimer);
+  if (state === 'ok') _syncTimer = setTimeout(() => badge.classList.remove('show'), 2500);
+}
+
+// ── Firestore I/O ─────────────────────────────────────────────
+async function saveMemoryToCloud(mem) {
+  showSync('saving', 'Salvando...');
+  try {
+    await db.collection('memories').doc(String(mem.id)).set(mem);
+    showSync('ok', '✓ Salvo na nuvem');
+  } catch (err) {
+    console.error('Firestore save error:', err);
+    showSync('error', '⚠ Erro ao salvar');
+  }
+}
+async function deleteMemoryFromCloud(id) {
+  showSync('saving', 'Excluindo...');
+  try {
+    await db.collection('memories').doc(String(id)).delete();
+    showSync('ok', '✓ Excluído');
+  } catch (err) {
+    console.error('Firestore delete error:', err);
+    showSync('error', '⚠ Erro ao excluir');
+  }
+}
+async function saveRankingOrder() {
+  try {
+    await db.collection('meta').doc('rankingOrder').set(customOrder);
+  } catch (err) {
+    console.error('Firestore ranking order error:', err);
+  }
+}
+
+const CAT = {
+  show:   { label:'Show / Festival', icon:'🎵', color:'#8e44ad', badge:'badge-show'   },
+  sport:  { label:'Jogo / Esporte',  icon:'⚽', color:'#27ae60', badge:'badge-sport'  },
+  travel: { label:'Viagem / Passeio',icon:'✈️', color:'#2980b9', badge:'badge-travel' },
+};
+
+// ════════════════════════════════════
+//  TAB SWITCHING
+// ════════════════════════════════════
+function switchTab(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'timeline') renderTimeline();
+  if (name === 'numbers')  renderNumbers();
+  if (name === 'ranking')  renderRanking();
+  if (name === 'map')      initMap();
+}
+
+// ════════════════════════════════════
+//  GALLERY
+// ════════════════════════════════════
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGallery();
+}
+function renderGallery() {
+  const grid  = document.getElementById('memoriesGrid');
+  const empty = document.getElementById('emptyState');
+  const fil   = currentFilter === 'all' ? memories : memories.filter(m => m.category === currentFilter);
+  grid.querySelectorAll('.memory-card').forEach(c => c.remove());
+  renderStatsBar();
+  if (!fil.length) { empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  [...fil].sort((a,b) => (b.date||'') > (a.date||'') ? 1 : -1).forEach(m => grid.appendChild(buildCard(m)));
+}
+function renderStatsBar() {
+  const bar = document.getElementById('statsBar');
+  const t = memories.length, sh = memories.filter(m=>m.category==='show').length,
+        sp = memories.filter(m=>m.category==='sport').length, tr = memories.filter(m=>m.category==='travel').length;
+  bar.innerHTML = `
+    <div class="stat-chip">📦 <span class="num">${t}</span> memória${t!==1?'s':''}</div>
+    ${sh ? `<div class="stat-chip">🎵 <span class="num">${sh}</span> show${sh!==1?'s':''}</div>` : ''}
+    ${sp ? `<div class="stat-chip">⚽ <span class="num">${sp}</span> jogo${sp!==1?'s':''}</div>` : ''}
+    ${tr ? `<div class="stat-chip">✈️ <span class="num">${tr}</span> viage${tr!==1?'ns':'m'}</div>` : ''}
+  `;
+}
+function buildCard(m) {
+  const card = document.createElement('div');
+  card.className = 'memory-card';
+  card.onclick = () => openDetail(m.id);
+  const cat = CAT[m.category]||CAT.show;
+  const stars  = m.rating ? '⭐'.repeat(m.rating) : '';
+  const dateStr= m.date ? new Date(m.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'}) : '';
+  const hasSc  = m.category==='sport' && (m.team1||m.team2||m.score1!=null||m.score2!=null);
+  const scHtml = hasSc ? `<div class="card-score"><span class="score-team">${escHtml(m.team1||'?')}</span><span class="score-num">${m.score1??'-'}</span><span class="score-x">×</span><span class="score-num">${m.score2??'-'}</span><span class="score-team">${escHtml(m.team2||'?')}</span></div>` : '';
+  const ph = m.photos&&m.photos.length ? `<img class="card-photo" src="${m.photos[0].dataUrl}" alt="">` : `<div class="card-photo-placeholder">${cat.icon}<span>${cat.label}</span></div>`;
+  card.innerHTML = `
+    <div class="tape"></div>
+    <div style="position:relative">${ph}<span class="card-category-badge ${cat.badge}">${cat.icon} ${cat.label}</span>${m.link?'<span class="card-link-badge">🔗 Link</span>':''}</div>
+    <div class="card-body">
+      <div class="card-title">${escHtml(m.title)}</div>
+      <div class="card-meta">${dateStr?`<span>📅 ${dateStr}</span>`:''}${m.location?`<span>📍 ${escHtml(m.location)}</span>`:''}</div>
+      ${scHtml}${stars?`<div class="card-rating">${stars}</div>`:''}
+    </div>`;
+  return card;
+}
+
+// ════════════════════════════════════
+//  TIMELINE
+// ════════════════════════════════════
+function renderTimeline() {
+  const container = document.getElementById('timelineContent');
+  const strip     = document.getElementById('tlStatsStrip');
+  container.innerHTML = '';
+  const sorted  = [...memories].filter(m=>m.date).sort((a,b)=>b.date>a.date?1:-1);
+  const undated = memories.filter(m=>!m.date);
+  const years   = [...new Set(sorted.map(m=>m.date.slice(0,4)))];
+  const topYear = years.sort((a,b)=>sorted.filter(m=>m.date.startsWith(b)).length-sorted.filter(m=>m.date.startsWith(a)).length)[0];
+  let maxGap = 0;
+  for (let i=0; i<sorted.length-1; i++) {
+    const gap = Math.abs(new Date(sorted[i].date)-new Date(sorted[i+1].date))/86400000;
+    if (gap > maxGap) maxGap = gap;
+  }
+  strip.innerHTML = !memories.length ? '' : `
+    ${sorted.length ? `<div class="tl-stat"><div class="tl-stat-num">${sorted[sorted.length-1].date.slice(0,4)}</div><div class="tl-stat-label">Primeira memória</div></div>` : ''}
+    ${topYear ? `<div class="tl-stat"><div class="tl-stat-num">${topYear}</div><div class="tl-stat-label">Ano mais ativo</div></div>` : ''}
+    <div class="tl-stat"><div class="tl-stat-num">${sorted.length}</div><div class="tl-stat-label">Com data</div></div>
+    ${maxGap>0 ? `<div class="tl-stat"><div class="tl-stat-num">${Math.round(maxGap)}d</div><div class="tl-stat-label">Maior intervalo</div></div>` : ''}
+  `;
+  if (!sorted.length && !undated.length) {
+    container.innerHTML = `<div class="timeline-empty"><div style="font-size:4rem">📷</div><h2>Nenhuma memória ainda</h2><p style="color:#aaa;margin-top:8px">Adicione memórias com data para ver sua timeline.</p></div>`;
+    return;
+  }
+  const byYear = {};
+  sorted.forEach(m => { const y=m.date.slice(0,4); if(!byYear[y]) byYear[y]=[]; byYear[y].push(m); });
+  Object.keys(byYear).sort((a,b)=>b-a).forEach(year => {
+    const grp = document.createElement('div'); grp.className = 'timeline-year-group';
+    grp.innerHTML = `<div class="timeline-year-stamp"><div class="timeline-year-label">${year}</div><div class="timeline-year-line"></div><div class="timeline-year-count">${byYear[year].length} memória${byYear[year].length!==1?'s':''}</div></div>`;
+    const ent = document.createElement('div'); ent.className = 'timeline-entries';
+    byYear[year].forEach(m => ent.appendChild(buildTimelineEntry(m)));
+    grp.appendChild(ent); container.appendChild(grp);
+  });
+  if (undated.length) {
+    const grp = document.createElement('div'); grp.className = 'timeline-year-group';
+    grp.innerHTML = `<div class="timeline-year-stamp"><div class="timeline-year-label" style="opacity:.07">???</div><div class="timeline-year-line"></div><div class="timeline-year-count">sem data</div></div>`;
+    const ent = document.createElement('div'); ent.className = 'timeline-entries';
+    undated.forEach(m => ent.appendChild(buildTimelineEntry(m)));
+    grp.appendChild(ent); container.appendChild(grp);
+  }
+}
+function buildTimelineEntry(m) {
+  const cat = CAT[m.category]||CAT.show;
+  const dateStr = m.date ? new Date(m.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}) : 'Data desconhecida';
+  const hasSc = m.category==='sport' && (m.team1||m.team2||m.score1!=null||m.score2!=null);
+  const entry = document.createElement('div'); entry.className = `timeline-entry cat-${m.category}`;
+  const thumb = document.createElement('div'); thumb.className='timeline-thumb'; thumb.onclick=()=>openDetail(m.id);
+  if (m.photos&&m.photos.length) thumb.innerHTML=`<img src="${m.photos[0].dataUrl}" alt="">`;
+  else thumb.textContent=cat.icon;
+  const content = document.createElement('div'); content.className='timeline-content'; content.onclick=()=>openDetail(m.id);
+  content.innerHTML = `
+    <div class="tl-badge cat-${m.category}">${cat.icon} ${cat.label}</div>
+    <div class="tl-date">${dateStr}</div>
+    <div class="tl-title">${escHtml(m.title)}</div>
+    <div class="tl-meta">${m.location?`<span>📍 ${escHtml(m.location)}</span>`:''}${m.rating?`<span>${'⭐'.repeat(m.rating)}</span>`:''}${m.link?'<span>🔗</span>':''}</div>
+    ${hasSc?`<div class="tl-score"><span class="sn">${m.score1??'-'}</span><span style="color:rgba(255,255,255,.4);font-size:.78rem">×</span><span class="sn">${m.score2??'-'}</span></div>`:''}
+    ${m.notes?`<div class="tl-notes-preview">"${escHtml(m.notes.slice(0,88))}${m.notes.length>88?'…':''}"</div>`:''}
+  `;
+  entry.appendChild(thumb); entry.appendChild(content); return entry;
+}
+
+// ════════════════════════════════════
+//  VIDA EM NÚMEROS
+// ════════════════════════════════════
+function renderNumbers() {
+  const view = document.getElementById('numbersView');
+  if (!memories.length) { view.innerHTML=`<div class="numbers-header">Sua Vida em Números</div><div class="numbers-empty"><div style="font-size:4rem">📊</div><h2>Sem dados ainda</h2><p style="color:#aaa;margin-top:8px">Adicione memórias para ver suas estatísticas.</p></div>`; return; }
+  const sh=memories.filter(m=>m.category==='show'), sp=memories.filter(m=>m.category==='sport'), tr=memories.filter(m=>m.category==='travel');
+  const rated=memories.filter(m=>m.rating>0);
+  const avgR=rated.length ? rated.reduce((s,m)=>s+m.rating,0)/rated.length : 0;
+  const cities={};  memories.forEach(m=>{if(m.location) cities[m.location]=(cities[m.location]||0)+1;});
+  const topCity=Object.entries(cities).sort((a,b)=>b[1]-a[1])[0];
+  const years={};   memories.filter(m=>m.date).forEach(m=>{const y=m.date.slice(0,4);years[y]=(years[y]||0)+1;});
+  const topYear=Object.entries(years).sort((a,b)=>b[1]-a[1])[0];
+  const teams={};   sp.forEach(m=>{if(m.team1)teams[m.team1]=(teams[m.team1]||0)+1;if(m.team2)teams[m.team2]=(teams[m.team2]||0)+1;});
+  const topTeam=Object.entries(teams).sort((a,b)=>b[1]-a[1])[0];
+  const allYears=Object.keys(years).sort(), maxYC=Math.max(...Object.values(years));
+  view.innerHTML = `
+    <div class="numbers-header">✨ Sua Vida em Números</div>
+    <div class="numbers-subheader">Uma janela para a sua história</div>
+    <div class="numbers-grid">
+      <div class="num-card"><div class="tape"></div><div class="num-card-icon">📦</div><div class="num-card-value accent">${memories.length}</div><div class="num-card-label">Memórias registradas</div><div class="num-card-sub">ao total</div></div>
+      <div class="num-card"><div class="tape"></div><div class="num-card-icon">🎵</div><div class="num-card-value purple">${sh.length}</div><div class="num-card-label">Shows & festivais</div></div>
+      <div class="num-card"><div class="tape"></div><div class="num-card-icon">⚽</div><div class="num-card-value green">${sp.length}</div><div class="num-card-label">Jogos & esportes</div></div>
+      <div class="num-card"><div class="tape"></div><div class="num-card-icon">✈️</div><div class="num-card-value blue">${tr.length}</div><div class="num-card-label">Viagens & passeios</div></div>
+      ${avgR>0?`<div class="num-card"><div class="tape"></div><div class="num-card-icon">⭐</div><div class="num-card-value yellow">${avgR.toFixed(1)}</div><div class="num-card-label">Nota média</div><div class="num-card-sub">${'⭐'.repeat(Math.round(avgR))}</div></div>`:''}
+      ${topCity?`<div class="num-card"><div class="tape"></div><div class="num-card-icon">📍</div><div class="num-card-value" style="font-size:1.75rem;line-height:1.2">${escHtml(topCity[0])}</div><div class="num-card-label">Cidade favorita</div><div class="num-card-sub">${topCity[1]} memória${topCity[1]!==1?'s':''}</div></div>`:''}
+      ${topYear?`<div class="num-card"><div class="tape"></div><div class="num-card-icon">📅</div><div class="num-card-value">${topYear[0]}</div><div class="num-card-label">Ano mais memorável</div><div class="num-card-sub">${topYear[1]} experiência${topYear[1]!==1?'s':''}</div></div>`:''}
+      ${topTeam?`<div class="num-card"><div class="tape"></div><div class="num-card-icon">🏟️</div><div class="num-card-value" style="font-size:1.75rem;line-height:1.2">${escHtml(topTeam[0])}</div><div class="num-card-label">Time mais frequente</div><div class="num-card-sub">${topTeam[1]} vez${topTeam[1]!==1?'es':''}</div></div>`:''}
+      ${allYears.length>1?`<div class="num-card-wide"><div class="tape"></div><div class="year-chart-title">📊 Memórias por ano</div><div class="year-bars">${allYears.map(y=>`<div class="year-bar-col"><div class="year-bar-count">${years[y]}</div><div class="year-bar-wrap"><div class="year-bar" style="height:${Math.round((years[y]/maxYC)*60)+4}px"></div></div><div class="year-bar-label">${y.slice(2)}</div></div>`).join('')}</div></div>`:''}
+    </div>`;
+}
+
+// ════════════════════════════════════
+//  RANKING
+// ════════════════════════════════════
+function setRankingCat(cat, btn) {
+  rankingCat = cat;
+  document.querySelectorAll('.ranking-cat-btn').forEach(b => {
+    b.className = 'ranking-cat-btn';
+  });
+  btn.classList.add(`active-${cat}`);
+  renderRanking();
+}
+
+// ── Helpers for ranking order ─────────────────────────────────
+function getOrderedMems(cat) {
+  const mems = memories.filter(m => m.category === cat);
+  if (customOrder[cat] && customOrder[cat].length) {
+    const ordered = customOrder[cat].map(id => mems.find(m => m.id === id)).filter(Boolean);
+    // Append any new memories not yet in the saved order
+    mems.forEach(m => { if (!ordered.find(o => o.id === m.id)) ordered.push(m); });
+    return ordered;
+  }
+  const rated   = [...mems.filter(m => m.rating > 0)].sort((a,b) => b.rating - a.rating || ((b.date||'') > (a.date||'') ? 1 : -1));
+  const unrated = [...mems.filter(m => !m.rating)].sort((a,b) => (b.date||'') > (a.date||'') ? 1 : -1);
+  return [...rated, ...unrated];
+}
+
+// ── Drag handlers ─────────────────────────────────────────────
+function onRankDragStart(e, id, cat) {
+  dragSrcId = id; dragSrcCat = cat; hasDragged = false;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', String(id));
+  e.currentTarget.classList.add('dragging');
+}
+function onRankDragEnd(e) {
+  e.currentTarget.classList.remove('dragging');
+  document.querySelectorAll('.ranking-row.drag-over').forEach(r => r.classList.remove('drag-over'));
+  hasDragged = true;
+  setTimeout(() => { hasDragged = false; }, 200);
+}
+function onRankDragOver(e)  { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+function onRankDragEnter(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function onRankDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+function onRankDrop(e, targetId, cat) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (dragSrcId === targetId || dragSrcCat !== cat) return;
+  const ordered = getOrderedMems(cat);
+  const ids     = ordered.map(m => m.id);
+  const srcIdx  = ids.indexOf(dragSrcId);
+  const tgtIdx  = ids.indexOf(targetId);
+  if (srcIdx === -1 || tgtIdx === -1) return;
+  ids.splice(srcIdx, 1);
+  ids.splice(tgtIdx, 0, dragSrcId);
+  customOrder[cat] = ids;
+  saveRankingOrder();
+  renderRanking();
+}
+function resetRankingOrder(cat) {
+  delete customOrder[cat];
+  saveRankingOrder();
+  renderRanking();
+}
+
+// ── Render ────────────────────────────────────────────────────
+function renderRanking() {
+  const content = document.getElementById('rankingContent');
+  content.innerHTML = '';
+
+  const cats = rankingCat === 'all'
+    ? [{ key:'show', label:'Shows & Festivais' }, { key:'sport', label:'Jogos & Esportes' }, { key:'travel', label:'Viagens & Passeios' }]
+    : [{ key: rankingCat, label: CAT[rankingCat].label }];
+
+  cats.forEach(({ key, label }) => {
+    const all = getOrderedMems(key);
+    if (!all.length && rankingCat === 'all') return;
+
+    const section = document.createElement('div');
+    section.className = 'ranking-section';
+    const cat       = CAT[key];
+    const isCustom  = !!(customOrder[key] && customOrder[key].length);
+
+    if (!all.length) {
+      section.innerHTML = `<div class="ranking-section-title">${cat.icon} ${label}</div><div class="ranking-empty">Nenhuma memória ainda nessa categoria.</div>`;
+      content.appendChild(section);
+      return;
+    }
+
+    // ── Section title + custom badge ──
+    let html = `
+      <div class="ranking-section-title">
+        ${cat.icon} ${label}
+        <span style="font-size:.82rem;color:var(--brown);font-weight:400">(${all.length})</span>
+        ${isCustom ? `<span class="ranking-custom-tag">✏️ ordem personalizada</span><button class="btn-reset-rank" onclick="resetRankingOrder('${key}')">⟳ Restaurar</button>` : ''}
+      </div>`;
+
+    // ── PODIUM — always top 3 by stars ──
+    const ratedForPodium = [...memories.filter(m => m.category===key && m.rating>0)]
+      .sort((a,b) => b.rating - a.rating || ((b.date||'') > (a.date||'') ? 1 : -1));
+    const podiumItems = ratedForPodium.slice(0, Math.min(3, ratedForPodium.length));
+    if (podiumItems.length >= 2) {
+      const vOrder = podiumItems.length === 2 ? [1,0] : [1,0,2];
+      html += `<div class="podium">`;
+      vOrder.forEach(idx => {
+        const m = podiumItems[idx], pos = idx+1;
+        const medal = pos===1?'🥇':pos===2?'🥈':'🥉';
+        const ph = m.photos&&m.photos.length ? `<img class="podium-photo" src="${m.photos[0].dataUrl}" alt="">` : `<div class="podium-photo-placeholder">${cat.icon}</div>`;
+        const dateStr = m.date ? new Date(m.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'}) : '';
+        html += `
+          <div class="podium-item" onclick="openDetail(${m.id})" style="align-self:flex-end">
+            <div class="podium-card rank-${pos}">
+              <div class="podium-tape"></div>${ph}
+              <div class="podium-title">${escHtml(m.title)}</div>
+              ${dateStr?`<div class="podium-sub">📅 ${dateStr}</div>`:''}
+              ${m.location?`<div class="podium-sub">📍 ${escHtml(m.location)}</div>`:''}
+              ${m.rating?`<div class="podium-stars">${'⭐'.repeat(m.rating)}</div>`:''}
+            </div>
+            <div class="podium-pedestal rank-${pos}">${medal} ${pos}º</div>
+          </div>`;
+      });
+      html += `</div>`;
+    }
+
+    // ── FULL DRAGGABLE LIST ──
+    html += `<div class="ranking-list" id="rank-list-${key}">`;
+
+    // Find where unrated starts (for divider)
+    let firstUnratedPos = -1;
+    if (!isCustom) {
+      firstUnratedPos = all.findIndex(m => !m.rating);
+    }
+
+    all.forEach((m, i) => {
+      const pos     = i + 1;
+      const posCls  = pos===1?'top1':pos===2?'top2':pos===3?'top3':'';
+      const posColor= !m.rating && !isCustom ? 'color:#ccc' : '';
+      const dateStr = m.date ? new Date(m.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'}) : '';
+      const hasSc   = key==='sport' && (m.team1||m.team2||m.score1!=null||m.score2!=null);
+      const scoreStr= hasSc ? `${escHtml(m.team1||'?')} ${m.score1??'-'} × ${m.score2??'-'} ${escHtml(m.team2||'?')}` : '';
+      const thumb   = m.photos&&m.photos.length ? `<div class="rank-thumb"><img src="${m.photos[0].dataUrl}" alt=""></div>` : `<div class="rank-thumb">${cat.icon}</div>`;
+      const starsHtml = m.rating ? `<div class="rank-stars">${'⭐'.repeat(m.rating)}</div>` : `<div class="rank-no-stars">sem nota</div>`;
+
+      // Insert "sem avaliação" divider in default order
+      const divider = (!isCustom && i === firstUnratedPos && firstUnratedPos > 0)
+        ? `<div class="ranking-unrated-divider">sem avaliação</div>`
+        : '';
+
+      html += `${divider}
+        <div class="ranking-row cat-${key}"
+          draggable="true"
+          ondragstart="onRankDragStart(event,${m.id},'${key}')"
+          ondragend="onRankDragEnd(event)"
+          ondragover="onRankDragOver(event)"
+          ondragenter="onRankDragEnter(event)"
+          ondragleave="onRankDragLeave(event)"
+          ondrop="onRankDrop(event,${m.id},'${key}')"
+          onclick="if(!hasDragged)openDetail(${m.id})">
+          <div class="rank-handle" title="Arrastar para reordenar">⠿</div>
+          <div class="rank-pos ${posCls}" style="${posColor}">${pos}º</div>
+          ${thumb}
+          <div class="rank-info">
+            <div class="rank-title">${escHtml(m.title)}</div>
+            <div class="rank-meta">
+              ${dateStr?`<span>📅 ${dateStr}</span>`:''}
+              ${m.location?`<span>📍 ${escHtml(m.location)}</span>`:''}
+              ${scoreStr?`<span>⚽ ${scoreStr}</span>`:''}
+            </div>
+          </div>
+          ${starsHtml}
+        </div>`;
+    });
+
+    html += `</div>`;
+
+    section.innerHTML = html;
+    content.appendChild(section);
+  });
+
+  if (!content.innerHTML.trim()) {
+    content.innerHTML = `<div class="ranking-empty" style="padding:60px;font-size:1.5rem">Nenhuma memória encontrada 🌱</div>`;
+  }
+}
+
+// ════════════════════════════════════
+//  MAPA INTERATIVO
+// ════════════════════════════════════
+let leafletMap   = null;
+let geocodeCache = {}; // location string → {lat, lng}
+let mapInitialized = false;
+
+async function initMap() {
+  const loading = document.getElementById('mapLoading');
+  loading.classList.remove('hidden');
+
+  // Init Leaflet once
+  if (!leafletMap) {
+    leafletMap = L.map('leafletMap', { zoomControl: true, attributionControl: false });
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '© OpenStreetMap © CARTO', maxZoom: 18, subdomains:'abcd'
+    }).addTo(leafletMap);
+    leafletMap.setView([-15.78, -47.93], 4); // center Brazil
+    L.control.attribution({ position:'bottomright', prefix:false }).addTo(leafletMap);
+  } else {
+    // Clear existing layers except tile
+    leafletMap.eachLayer(layer => {
+      if (!(layer instanceof L.TileLayer)) leafletMap.removeLayer(layer);
+    });
+  }
+
+  // Collect unique locations
+  const locationSet = [...new Set(memories.map(m=>m.location).filter(Boolean))];
+
+  // Geocode missing locations
+  for (const loc of locationSet) {
+    if (!geocodeCache[loc]) {
+      await geocodeLocation(loc);
+      await sleep(300); // respect Nominatim rate limit
+    }
+  }
+
+  // Group memories by geocoded location
+  const byCoord = {};
+  memories.forEach(m => {
+    if (!m.location || !geocodeCache[m.location]) return;
+    const key = m.location;
+    if (!byCoord[key]) byCoord[key] = [];
+    byCoord[key].push(m);
+  });
+
+  // Add markers
+  const allLatLngs = [];
+  Object.entries(byCoord).forEach(([loc, mems]) => {
+    const { lat, lng } = geocodeCache[loc];
+    allLatLngs.push([lat, lng]);
+
+    // Determine pin color
+    const cats = [...new Set(mems.map(m=>m.category))];
+    const pinClass = cats.length > 1 ? 'pin-multi' : `pin-${cats[0]}`;
+    const pinIcon  = cats.length > 1 ? '📦' : CAT[cats[0]].icon;
+
+    const icon = L.divIcon({
+      html: `<div class="map-pin ${pinClass}"><div class="map-pin-inner">${pinIcon}</div></div>`,
+      className: '', iconSize: [32, 32], iconAnchor: [16, 32], popupAnchor: [0, -32]
+    });
+
+    const marker = L.marker([lat, lng], { icon });
+
+    // Build popup
+    const popupHtml = buildMapPopup(loc, mems);
+    marker.bindPopup(popupHtml, { maxWidth: 280 });
+    marker.addTo(leafletMap);
+  });
+
+  // Draw travel path (viagens ordered by date)
+  const travelMems = memories
+    .filter(m => m.category==='travel' && m.location && geocodeCache[m.location])
+    .sort((a,b) => (a.date||'') < (b.date||'') ? -1 : 1);
+
+  if (travelMems.length > 1) {
+    const points = travelMems.map(m => {
+      const { lat, lng } = geocodeCache[m.location];
+      return [lat, lng];
+    });
+    L.polyline(points, {
+      color: '#2980b9', weight: 2, opacity: .5,
+      dashArray: '8,8'
+    }).addTo(leafletMap);
+  }
+
+  // Fit bounds if we have points
+  if (allLatLngs.length > 0) {
+    if (allLatLngs.length === 1) {
+      leafletMap.setView(allLatLngs[0], 10);
+    } else {
+      leafletMap.fitBounds(allLatLngs, { padding: [40, 40] });
+    }
+  }
+
+  // Update top bar stats
+  const pinCount = Object.keys(byCoord).length;
+  const countrySet = new Set();
+  Object.keys(byCoord).forEach(loc => {
+    const parts = loc.split(',');
+    if (parts.length > 1) countrySet.add(parts[parts.length-1].trim());
+  });
+  document.getElementById('mapStatCities').innerHTML    = `<strong>${pinCount}</strong> cidades`;
+  document.getElementById('mapStatCountries').innerHTML = `<strong>${countrySet.size||pinCount}</strong> locais`;
+  document.getElementById('mapStatPins').innerHTML      = `<strong>${pinCount}</strong> pins no mapa`;
+
+  loading.classList.add('hidden');
+  leafletMap.invalidateSize();
+}
+
+function buildMapPopup(loc, mems) {
+  let html = `<div class="map-popup">`;
+  html += `<div class="map-popup-title">📍 ${escHtml(loc)}</div>`;
+  html += `<div class="map-popup-meta">${mems.length} memória${mems.length!==1?'s':''}</div>`;
+  mems.forEach(m => {
+    const cat = CAT[m.category]||CAT.show;
+    const stars = m.rating ? '⭐'.repeat(m.rating) : '';
+    const dateStr = m.date ? new Date(m.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'}) : '';
+    html += `
+      <div class="map-popup-item" onclick="openDetail(${m.id}); document.querySelectorAll('.leaflet-popup-close-button').forEach(b=>b.click())">
+        <div>
+          <div class="map-popup-item-title">${escHtml(m.title)}</div>
+          <div style="font-size:.68rem;color:var(--brown)">${dateStr}${stars?' '+stars:''}</div>
+        </div>
+        <span class="map-popup-item-badge" style="background:${cat.color}">${cat.icon}</span>
+      </div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+async function geocodeLocation(loc) {
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(loc)}&limit=1`;
+    const res = await fetch(url, { headers: { 'Accept-Language': 'pt-BR,pt;q=0.9' } });
+    const data = await res.json();
+    if (data && data.length) {
+      geocodeCache[loc] = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+    }
+  } catch (e) {
+    console.warn('Geocode failed for:', loc, e);
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ════════════════════════════════════
+//  ADD MODAL
+// ════════════════════════════════════
+function openAddModal() {
+  selectedCat=null; currentRating=0; currentPhotos=[];
+  ['formTitle','formDate','formLocation','formNotes','formLink','formTeam1','formTeam2'].forEach(id=>document.getElementById(id).value='');
+  ['formScore1','formScore2'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('photoPreviews').innerHTML='';
+  document.getElementById('photoInput').value='';
+  document.getElementById('sportSection').classList.remove('visible');
+  document.querySelectorAll('.cat-option').forEach(o=>o.className='cat-option');
+  document.querySelectorAll('.star').forEach(s=>s.classList.remove('active'));
+  document.getElementById('addModal').classList.add('open');
+}
+function closeAddModal() { document.getElementById('addModal').classList.remove('open'); }
+
+function selectCat(c) {
+  selectedCat=c;
+  document.querySelectorAll('.cat-option').forEach(o=>o.className='cat-option');
+  document.getElementById('cat-'+c).className=`cat-option selected-${c}`;
+  document.getElementById('sportSection').classList.toggle('visible', c==='sport');
+}
+function setStar(n) {
+  currentRating=n;
+  document.querySelectorAll('.star').forEach((s,i)=>s.classList.toggle('active',i<n));
+}
+function handlePhotos(input) {
+  Array.from(input.files).forEach(file=>{
+    const r=new FileReader();
+    r.onload=e=>{currentPhotos.push({dataUrl:e.target.result,name:file.name});renderPhotoPreviews();};
+    r.readAsDataURL(file);
+  });
+}
+function renderPhotoPreviews() {
+  const c=document.getElementById('photoPreviews'); c.innerHTML='';
+  currentPhotos.forEach((p,i)=>{
+    const w=document.createElement('div'); w.className='photo-preview-wrap';
+    w.innerHTML=`<img src="${p.dataUrl}"><button class="remove-photo" onclick="removePhoto(${i})">✕</button>`;
+    c.appendChild(w);
+  });
+}
+function removePhoto(i) { currentPhotos.splice(i,1); renderPhotoPreviews(); }
+
+async function saveMemory() {
+  const title=document.getElementById('formTitle').value.trim();
+  if (!title)       { alert('Por favor, dê um título para essa memória ✍️'); return; }
+  if (!selectedCat) { alert('Selecione a categoria da memória 🏷️'); return; }
+  const s1=document.getElementById('formScore1').value, s2=document.getElementById('formScore2').value;
+  const mem = {
+    id:Date.now(), title, category:selectedCat,
+    date:     document.getElementById('formDate').value,
+    location: document.getElementById('formLocation').value.trim(),
+    notes:    document.getElementById('formNotes').value.trim(),
+    link:     document.getElementById('formLink').value.trim(),
+    rating:   currentRating, photos:[...currentPhotos],
+    team1:document.getElementById('formTeam1').value.trim(), score1:s1!==''?parseInt(s1):null,
+    team2:document.getElementById('formTeam2').value.trim(), score2:s2!==''?parseInt(s2):null,
+    createdAt:Date.now(),
+  };
+  memories.unshift(mem);
+  closeAddModal();
+  renderGallery();
+  await saveMemoryToCloud(mem);
+}
+
+// ════════════════════════════════════
+//  DETAIL MODAL
+// ════════════════════════════════════
+function openDetail(id) {
+  const m=memories.find(x=>x.id===id); if(!m) return;
+  currentDetailId=id;
+  const cat=CAT[m.category]||CAT.show;
+  const dateStr=m.date?new Date(m.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}):'';
+  const stars=m.rating?'⭐'.repeat(m.rating):'';
+  document.getElementById('detailModalTitle').textContent=`${cat.icon} Memória`;
+  let photosHtml='';
+  if (m.photos&&m.photos.length) {
+    photosHtml=`<img class="detail-main-photo" src="${m.photos[0].dataUrl}" alt="">`;
+    if (m.photos.length>1) photosHtml+=`<div class="detail-photo-strip">${m.photos.slice(1).map(p=>`<img src="${p.dataUrl}">`).join('')}</div>`;
+  } else photosHtml=`<div class="detail-photo-placeholder">${cat.icon}</div>`;
+  const hasSc=m.category==='sport'&&(m.team1||m.team2||m.score1!=null||m.score2!=null);
+  const scHtml=hasSc?`<div class="detail-scoreboard"><div class="detail-score-team"><div class="team-name">${escHtml(m.team1||'Time 1')}</div><div class="team-score">${m.score1??'-'}</div></div><div class="detail-score-divider">×</div><div class="detail-score-team"><div class="team-name">${escHtml(m.team2||'Time 2')}</div><div class="team-score">${m.score2??'-'}</div></div></div>`:''  ;
+  const linkHtml=m.link?`<a class="link-btn" href="${escHtml(m.link)}" target="_blank" rel="noopener noreferrer">🔗 Abrir link</a>`:'';
+  document.getElementById('detailModalBody').innerHTML=`
+    ${photosHtml}${scHtml}
+    <div class="detail-tags">
+      <span class="detail-tag" style="color:${cat.color};border-color:${cat.color}">${cat.icon} ${cat.label}</span>
+      ${stars?`<span class="detail-tag" style="color:#f39c12;border-color:#f39c12">${stars}</span>`:''}
+    </div>
+    <div class="detail-title">${escHtml(m.title)}</div>
+    <div class="detail-meta">
+      ${dateStr?`<span>📅 ${dateStr}</span>`:''}
+      ${m.location?`<span>📍 ${escHtml(m.location)}</span>`:''}
+      ${m.photos&&m.photos.length?`<span>🖼️ ${m.photos.length} foto${m.photos.length>1?'s':''}</span>`:''}
+    </div>
+    ${m.notes?`<div class="detail-notes">${escHtml(m.notes)}</div>`:''}
+    ${linkHtml}
+  `;
+  document.getElementById('detailModal').classList.add('open');
+}
+function closeDetailModal() { document.getElementById('detailModal').classList.remove('open'); currentDetailId=null; }
+async function deleteCurrentMemory() {
+  if (!currentDetailId) return;
+  const m=memories.find(x=>x.id===currentDetailId);
+  if (!m||!confirm(`Apagar "${m.title}"? Não pode ser desfeito.`)) return;
+  const deletedId = currentDetailId;
+  memories=memories.filter(x=>x.id!==deletedId);
+  closeDetailModal();
+  renderGallery();
+  await deleteMemoryFromCloud(deletedId);
+}
+document.querySelectorAll('.modal-overlay').forEach(ov=>{
+  ov.addEventListener('click',e=>{ if(e.target===ov){ov.classList.remove('open');currentDetailId=null;} });
+});
+
+// ════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ════════════════════════════════════
+//  INIT — carrega do Firebase
+// ════════════════════════════════════
+const DEMO_MEMORIES = [
+  { id:1, title:'Rock in Rio — Coldplay', category:'show', date:'2022-09-11', location:'Rio de Janeiro, Brasil', notes:'Uma noite inesquecível! As pulseiras luminosas iluminaram todo o Parque Olímpico.', link:'', rating:5, photos:[], team1:null,score1:null,team2:null,score2:null, createdAt:1 },
+  { id:2, title:'Lollapalooza Brasil',    category:'show', date:'2022-03-25', location:'São Paulo, Brasil',     notes:'Foo Fighters, The Strokes, A-ha... line-up dos sonhos.',                        link:'', rating:4, photos:[], team1:null,score1:null,team2:null,score2:null, createdAt:2 },
+  { id:3, title:'Flamengo x Fluminense', category:'sport',date:'2023-06-25', location:'Rio de Janeiro, Brasil', notes:'Maracanã lotado. Gol do Gabigol nos últimos minutos!', link:'https://www.youtube.com/results?search_query=fla+flu+melhores+momentos', rating:5, photos:[], team1:'Flamengo',score1:2,team2:'Fluminense',score2:1, createdAt:3 },
+  { id:4, title:'Brasil x Argentina',    category:'sport',date:'2021-07-10', location:'Rio de Janeiro, Brasil', notes:'Final da Copa América. Que tensão…',                  link:'', rating:3, photos:[], team1:'Brasil',score1:0,team2:'Argentina',score2:1, createdAt:4 },
+  { id:5, title:'Viagem a Lisboa',        category:'travel',date:'2023-10-05',location:'Lisboa, Portugal',      notes:'Pastéis de Belém, o Tejo, a Alfama... dias perfeitos.', link:'', rating:5, photos:[], team1:null,score1:null,team2:null,score2:null, createdAt:5 },
+  { id:6, title:'Fim de semana em Floripa',category:'travel',date:'2022-07-15',location:'Florianópolis, Brasil',notes:'Praias incríveis, sol e muito açaí.',                  link:'', rating:4, photos:[], team1:null,score1:null,team2:null,score2:null, createdAt:6 },
+];
+
+async function initApp() {
+  const overlay = document.getElementById('loadingOverlay');
+  try {
+    // Carrega ordem do ranking
+    const rankDoc = await db.collection('meta').doc('rankingOrder').get();
+    customOrder = rankDoc.exists ? rankDoc.data() : {};
+
+    // Carrega memórias
+    const snapshot = await db.collection('memories').get();
+    memories = snapshot.docs.map(doc => doc.data());
+
+    // Se banco vazio, sobe os dados demo
+    if (!memories.length) {
+      memories = DEMO_MEMORIES;
+      memories.forEach(m => db.collection('memories').doc(String(m.id)).set(m).catch(()=>{}));
+    }
+  } catch (err) {
+    console.error('Firebase init error:', err);
+    memories = [];
+  }
+  // Esconde o overlay com fade
+  overlay.classList.add('hidden');
+  setTimeout(() => { overlay.style.display = 'none'; }, 500);
+  renderGallery();
+}
+
+initApp();
+</script>
+</body>
+</html>
